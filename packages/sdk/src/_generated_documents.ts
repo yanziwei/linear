@@ -235,6 +235,8 @@ export type AgentActivityErrorContent = {
   body: Scalars["String"];
   /** [Internal] The error content as ProseMirror document. */
   bodyData: Scalars["JSONObject"];
+  /** A stable reason code for specialized error handling. */
+  reasonCode?: Maybe<Scalars["String"]>;
   /** The type of activity. */
   type: AgentActivityType;
 };
@@ -683,6 +685,123 @@ export type AgentSessionWebhookPayload = {
   url?: Maybe<Scalars["String"]>;
 };
 
+/** A user-defined skill that can be saved and reused in conversations with the Linear Agent. Skills can be private to a user or shared with a team. */
+export type AgentSkill = Node & {
+  __typename?: "AgentSkill";
+  /** The time at which the entity was archived. Null if the entity has not been archived. */
+  archivedAt?: Maybe<Scalars["DateTime"]>;
+  /** The skill instructions in markdown format. */
+  body: Scalars["String"];
+  /** The skill's color. Null if no color is set. */
+  color?: Maybe<Scalars["String"]>;
+  /** The time at which the entity was created. */
+  createdAt: Scalars["DateTime"];
+  /** The user who created the skill. */
+  creator: User;
+  /** The skill's description. Null if no description has been generated. */
+  description?: Maybe<Scalars["String"]>;
+  /** The icon of the skill. Null if no icon is set. */
+  icon?: Maybe<Scalars["String"]>;
+  /** The unique identifier of the entity. */
+  id: Scalars["ID"];
+  /** The user who last updated the skill. Null if unknown. */
+  lastUpdatedBy?: Maybe<User>;
+  /** The time the skill was last used by anyone in the workspace. Null if it has never been used. */
+  lastUsedAt?: Maybe<Scalars["DateTime"]>;
+  /** The user who owns the skill. */
+  owner: User;
+  /** The number of times the skill was used by anyone in the workspace in the last 30 days. */
+  recentUsageCount: Scalars["Float"];
+  /** Whether the skill is shared with everyone in the workspace. When false, only the owner can use the skill. */
+  shared: Scalars["Boolean"];
+  /** The skill's unique URL slug. */
+  slugId: Scalars["String"];
+  /** The identifier of the team this skill is shared with. */
+  teamId?: Maybe<Scalars["String"]>;
+  /** The skill's title. */
+  title: Scalars["String"];
+  /**
+   * The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
+   *     been updated after creation.
+   */
+  updatedAt: Scalars["DateTime"];
+};
+
+export type AgentSkillConnection = {
+  __typename?: "AgentSkillConnection";
+  edges: Array<AgentSkillEdge>;
+  nodes: Array<AgentSkill>;
+  pageInfo: PageInfo;
+};
+
+/** Input for creating an agent skill. */
+export type AgentSkillCreateInput = {
+  /** The skill instructions in markdown format. */
+  body: Scalars["String"];
+  /** The color of the skill icon. */
+  color?: InputMaybe<Scalars["String"]>;
+  /** The icon of the skill. */
+  icon?: InputMaybe<Scalars["String"]>;
+  /** The identifier in UUID v4 format. If none is provided, the backend will generate one. */
+  id?: InputMaybe<Scalars["String"]>;
+  /** The team to associate the skill with. */
+  teamId?: InputMaybe<Scalars["String"]>;
+  /** The title of the skill. */
+  title?: InputMaybe<Scalars["String"]>;
+};
+
+export type AgentSkillEdge = {
+  __typename?: "AgentSkillEdge";
+  /** Used in `before` and `after` args */
+  cursor: Scalars["String"];
+  node: AgentSkill;
+};
+
+/** Agent skill filtering options. */
+export type AgentSkillFilter = {
+  /** Compound filters, all of which need to be matched by the agent skill. */
+  and?: InputMaybe<Array<AgentSkillFilter>>;
+  /** Comparator for the created at date. */
+  createdAt?: InputMaybe<DateComparator>;
+  /** Comparator for the identifier. */
+  id?: InputMaybe<IdComparator>;
+  /** Compound filters, one of which need to be matched by the agent skill. */
+  or?: InputMaybe<Array<AgentSkillFilter>>;
+  /** Comparator for the skill owner's user ID. */
+  ownerId?: InputMaybe<IdComparator>;
+  /** Comparator for whether the skill is shared with the workspace. */
+  shared?: InputMaybe<BooleanComparator>;
+  /** Filters that the skill's team must satisfy. */
+  team?: InputMaybe<NullableTeamFilter>;
+  /** Comparator for the updated at date. */
+  updatedAt?: InputMaybe<DateComparator>;
+};
+
+/** The result of an agent skill mutation. */
+export type AgentSkillPayload = {
+  __typename?: "AgentSkillPayload";
+  /** The agent skill that was created or updated. */
+  agentSkill: AgentSkill;
+  /** The identifier of the last sync operation. */
+  lastSyncId: Scalars["Float"];
+  /** Whether the operation was successful. */
+  success: Scalars["Boolean"];
+};
+
+/** Input for updating an agent skill. */
+export type AgentSkillUpdateInput = {
+  /** The skill instructions in markdown format. */
+  body?: InputMaybe<Scalars["String"]>;
+  /** The color of the skill icon. */
+  color?: InputMaybe<Scalars["String"]>;
+  /** The icon of the skill. */
+  icon?: InputMaybe<Scalars["String"]>;
+  /** The team to associate the skill with. */
+  teamId?: InputMaybe<Scalars["String"]>;
+  /** The title of the skill. */
+  title?: InputMaybe<Scalars["String"]>;
+};
+
 /** [Internal] A conversation between a user and the Linear AI assistant. Each conversation tracks the full thread state, context references (issues, projects, documents, etc.), and conversation parts (prompts, text responses, tool calls, widgets). Conversations can originate from direct chat, issue comments, Slack threads, Microsoft Teams, or automated workflows. */
 export type AiConversation = Node & {
   __typename?: "AiConversation";
@@ -852,6 +971,37 @@ export type AiConversationDeleteEntityToolCallArgs = {
   entity: AiConversationSearchEntitiesToolCallResultEntities;
 };
 
+/** The kind of input an AI conversation elicitation asks for. */
+export enum AiConversationElicitationKind {
+  MultipleChoice = "multipleChoice",
+}
+
+/** A selectable option shown in an AI conversation elicitation. */
+export type AiConversationElicitationOption = {
+  __typename?: "AiConversationElicitationOption";
+  /** The short label shown for the option. */
+  label: Scalars["String"];
+  /** The prompt sent as a normal user reply when selected. */
+  prompt: Scalars["String"];
+};
+
+/** A lightweight question or choice prompt shown with an AI conversation. */
+export type AiConversationElicitationPart = AiConversationBasePart & {
+  __typename?: "AiConversationElicitationPart";
+  /** The ID of the part. */
+  id: Scalars["String"];
+  /** The kind of input this elicitation asks for. */
+  kind: AiConversationElicitationKind;
+  /** The metadata of the part. */
+  metadata: AiConversationPartMetadata;
+  /** Selectable prompt options for multiple-choice elicitations. */
+  options: Array<AiConversationElicitationOption>;
+  /** The title shown above the elicitation choices. */
+  title?: Maybe<Scalars["String"]>;
+  /** The type of the part. */
+  type: AiConversationPartType;
+};
+
 export type AiConversationEntityCardWidget = AiConversationBaseWidget & {
   __typename?: "AiConversationEntityCardWidget";
   /** The arguments to the widget. */
@@ -868,6 +1018,8 @@ export type AiConversationEntityCardWidgetArgs = {
   __typename?: "AiConversationEntityCardWidgetArgs";
   /** The action performed on the entity (leave empty if just found) */
   action?: Maybe<AiConversationEntityCardWidgetArgsAction>;
+  /** A concise summary shown on specialized entity cards. Leave empty unless specifically instructed. */
+  actionSummary?: Maybe<Scalars["String"]>;
   /** The UUID of the entity to display */
   id: Scalars["String"];
   /**
@@ -875,6 +1027,8 @@ export type AiConversationEntityCardWidgetArgs = {
    * @deprecated Optional note to display about the entity
    */
   note?: Maybe<Scalars["String"]>;
+  /** [Internal] Snapshot data for the widget. */
+  snapshot?: Maybe<Scalars["JSONObject"]>;
   /** [Internal] The entity type */
   type: AiConversationEntityCardWidgetArgsType;
 };
@@ -887,6 +1041,7 @@ export enum AiConversationEntityCardWidgetArgsAction {
 
 /** [Internal] The entity type */
 export enum AiConversationEntityCardWidgetArgsType {
+  AgentSession = "AgentSession",
   AiPrompt = "AiPrompt",
   CustomView = "CustomView",
   Customer = "Customer",
@@ -945,6 +1100,8 @@ export type AiConversationEntityListWidgetArgsEntities = {
    * @deprecated Optional note to display about the entity
    */
   note?: Maybe<Scalars["String"]>;
+  /** [Internal] Snapshot data for the widget. */
+  snapshot?: Maybe<Scalars["JSONObject"]>;
   /** [Internal] The entity type */
   type: AiConversationEntityListWidgetArgsEntitiesType;
 };
@@ -975,6 +1132,8 @@ export enum AiConversationEntityListWidgetArgsEntitiesType {
 /** An error part in an AI conversation. */
 export type AiConversationErrorPart = AiConversationBasePart & {
   __typename?: "AiConversationErrorPart";
+  /** The category of the error. Absent for errors without a specific category, which default to unknown. */
+  errorType?: Maybe<AiConversationErrorType>;
   /** The ID of the part. */
   id: Scalars["String"];
   /** The user-facing error message for the failed AI response. */
@@ -984,6 +1143,13 @@ export type AiConversationErrorPart = AiConversationBasePart & {
   /** The type of the part. */
   type: AiConversationPartType;
 };
+
+/** The category of an error part in an AI conversation. */
+export enum AiConversationErrorType {
+  Billing = "billing",
+  Unknown = "unknown",
+  UntrustedSources = "untrustedSources",
+}
 
 /** An event part in an AI conversation. */
 export type AiConversationEventPart = AiConversationBasePart & {
@@ -1106,6 +1272,7 @@ export enum AiConversationInitialSource {
   DirectChat = "directChat",
   Mcp = "mcp",
   MicrosoftTeams = "microsoftTeams",
+  Onboarding = "onboarding",
   PullRequestComment = "pullRequestComment",
   Slack = "slack",
   Workflow = "workflow",
@@ -1209,6 +1376,7 @@ export type AiConversationNavigateToPageToolCallResult = {
 
 /** A part in an AI conversation. */
 export type AiConversationPart =
+  | AiConversationElicitationPart
   | AiConversationErrorPart
   | AiConversationEventPart
   | AiConversationPromptPart
@@ -1242,6 +1410,7 @@ export enum AiConversationPartPhase {
 
 /** The type of a part in an AI conversation. */
 export enum AiConversationPartType {
+  Elicitation = "elicitation",
   Error = "error",
   Event = "event",
   Prompt = "prompt",
@@ -5306,6 +5475,10 @@ export type DocumentContentHistoryCheckpointType = {
   createdAt: Scalars["DateTime"];
   /** The unique identifier of the AI document checkpoint. */
   id: Scalars["String"];
+  /** The identifier of the user who invoked the AI checkpoint. */
+  invokedByUserId?: Maybe<Scalars["String"]>;
+  /** Whether this checkpoint is the active head for its conversation branch and mode. */
+  isActive: Scalars["Boolean"];
   /** Whether this checkpoint belongs to draft-only or live document content. */
   mode: DocumentContentAgentCheckpointMode;
   /** [Internal] Source metadata associated with the AI document checkpoint. */
@@ -5900,6 +6073,13 @@ export type EmailIntakeAddressPayload = {
   /** The identifier of the last sync operation. */
   lastSyncId: Scalars["Float"];
   /** Whether the operation was successful. */
+  success: Scalars["Boolean"];
+};
+
+/** The result of requesting an on-demand SES domain status refresh. */
+export type EmailIntakeAddressRefreshSesDomainStatusPayload = {
+  __typename?: "EmailIntakeAddressRefreshSesDomainStatusPayload";
+  /** Whether an on-demand status check was requested. */
   success: Scalars["Boolean"];
 };
 
@@ -7260,6 +7440,10 @@ export type Initiative = Node & {
   parentInitiatives: InitiativeConnection;
   /** [Internal] Identifiers (default and custom) that this initiative has previously held. Used to resolve URLs that referenced an older identifier. */
   previousIdentifiers: Array<Scalars["String"]>;
+  /** [Internal] The priority of the initiative. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. */
+  priority: Scalars["Int"];
+  /** [Internal] The sort order of the initiative within the workspace when ordered by priority. */
+  prioritySortOrder: Scalars["Float"];
   /** Projects associated with the initiative. */
   projects: ProjectConnection;
   /** The initiative's unique URL slug, used to construct human-readable URLs. */
@@ -7440,6 +7624,8 @@ export type InitiativeCollectionFilter = {
   or?: InputMaybe<Array<InitiativeCollectionFilter>>;
   /** Filters that the initiative owner must satisfy. */
   owner?: InputMaybe<NullableUserFilter>;
+  /** [Internal] Comparator for the initiative priority. */
+  priority?: InputMaybe<NullableNumberComparator>;
   /** Comparator for the initiative slug ID. */
   slugId?: InputMaybe<StringComparator>;
   /** Filters that needs to be matched by some initiatives. */
@@ -7481,6 +7667,8 @@ export type InitiativeCreateInput = {
   name: Scalars["String"];
   /** The owner of the initiative. */
   ownerId?: InputMaybe<Scalars["String"]>;
+  /** [Internal] The priority of the initiative. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. */
+  priority?: InputMaybe<Scalars["Int"]>;
   /** The sort order of the initiative within the workspace. */
   sortOrder?: InputMaybe<Scalars["Float"]>;
   /** The initiative's status. */
@@ -7536,6 +7724,8 @@ export type InitiativeFilter = {
   or?: InputMaybe<Array<InitiativeFilter>>;
   /** Filters that the initiative owner must satisfy. */
   owner?: InputMaybe<NullableUserFilter>;
+  /** [Internal] Comparator for the initiative priority. */
+  priority?: InputMaybe<NullableNumberComparator>;
   /** Comparator for the initiative slug ID. */
   slugId?: InputMaybe<StringComparator>;
   /** Comparator for the initiative started at date. */
@@ -7903,6 +8093,16 @@ export type InitiativePayload = {
   success: Scalars["Boolean"];
 };
 
+/** Initiative priority sorting options. */
+export type InitiativePrioritySort = {
+  /** Whether to consider no priority as the highest or lowest priority */
+  noPriorityFirst?: InputMaybe<Scalars["Boolean"]>;
+  /** Whether nulls should be sorted first or last */
+  nulls?: InputMaybe<PaginationNulls>;
+  /** The order for the individual sort */
+  order?: InputMaybe<PaginationSortOrder>;
+};
+
 /** A parent-child relation between two initiatives, forming a hierarchy. The initiative field is the parent and relatedInitiative is the child. Cycles and excessive nesting depth are prevented. */
 export type InitiativeRelation = Node & {
   __typename?: "InitiativeRelation";
@@ -7984,6 +8184,8 @@ export type InitiativeSortInput = {
   name?: InputMaybe<InitiativeNameSort>;
   /** Sort by initiative owner name. */
   owner?: InputMaybe<InitiativeOwnerSort>;
+  /** Sort by initiative priority. */
+  priority?: InputMaybe<InitiativePrioritySort>;
   /** Sort by initiative target date. */
   targetDate?: InputMaybe<InitiativeTargetDateSort>;
   /** Sort by initiative update date. */
@@ -8238,6 +8440,8 @@ export type InitiativeUpdateInput = {
   name?: InputMaybe<Scalars["String"]>;
   /** The owner of the initiative. */
   ownerId?: InputMaybe<Scalars["String"]>;
+  /** [Internal] The priority of the initiative. 0 = No priority, 1 = Urgent, 2 = High, 3 = Medium, 4 = Low. */
+  priority?: InputMaybe<Scalars["Int"]>;
   /** The sort order of the initiative within the workspace. */
   sortOrder?: InputMaybe<Scalars["Float"]>;
   /** The initiative's status. */
@@ -8869,6 +9073,8 @@ export type Issue = Node & {
   addedToProjectAt?: Maybe<Scalars["DateTime"]>;
   /** The time at which the issue was added to a team. */
   addedToTeamAt?: Maybe<Scalars["DateTime"]>;
+  /** [Internal] Agent sessions associated with the issue. */
+  agentSessions: AgentSessionConnection;
   /** [Internal] AI prompt progresses associated with this issue. */
   aiPromptProgresses: AiPromptProgressConnection;
   /** The time at which the entity was archived. Null if the entity has not been archived. */
@@ -9028,6 +9234,8 @@ export type Issue = Node & {
   trashed?: Maybe<Scalars["Boolean"]>;
   /** The time at which the issue left triage. */
   triagedAt?: Maybe<Scalars["DateTime"]>;
+  /** [Internal] Whether this issue has been explicitly marked as trusted. */
+  trusted?: Maybe<Scalars["Boolean"]>;
   /**
    * The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
    *     been updated after creation.
@@ -9035,6 +9243,16 @@ export type Issue = Node & {
   updatedAt: Scalars["DateTime"];
   /** Issue URL. */
   url: Scalars["String"];
+};
+
+/** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
+export type IssueAgentSessionsArgs = {
+  after?: InputMaybe<Scalars["String"]>;
+  before?: InputMaybe<Scalars["String"]>;
+  first?: InputMaybe<Scalars["Int"]>;
+  includeArchived?: InputMaybe<Scalars["Boolean"]>;
+  last?: InputMaybe<Scalars["Int"]>;
+  orderBy?: InputMaybe<PaginationOrderBy>;
 };
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
@@ -10700,6 +10918,8 @@ export type IssueSearchResult = Node & {
   addedToProjectAt?: Maybe<Scalars["DateTime"]>;
   /** The time at which the issue was added to a team. */
   addedToTeamAt?: Maybe<Scalars["DateTime"]>;
+  /** [Internal] Agent sessions associated with the issue. */
+  agentSessions: AgentSessionConnection;
   /** [Internal] AI prompt progresses associated with this issue. */
   aiPromptProgresses: AiPromptProgressConnection;
   /** The time at which the entity was archived. Null if the entity has not been archived. */
@@ -10861,6 +11081,8 @@ export type IssueSearchResult = Node & {
   trashed?: Maybe<Scalars["Boolean"]>;
   /** The time at which the issue left triage. */
   triagedAt?: Maybe<Scalars["DateTime"]>;
+  /** [Internal] Whether this issue has been explicitly marked as trusted. */
+  trusted?: Maybe<Scalars["Boolean"]>;
   /**
    * The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
    *     been updated after creation.
@@ -10868,6 +11090,15 @@ export type IssueSearchResult = Node & {
   updatedAt: Scalars["DateTime"];
   /** Issue URL. */
   url: Scalars["String"];
+};
+
+export type IssueSearchResultAgentSessionsArgs = {
+  after?: InputMaybe<Scalars["String"]>;
+  before?: InputMaybe<Scalars["String"]>;
+  first?: InputMaybe<Scalars["Int"]>;
+  includeArchived?: InputMaybe<Scalars["Boolean"]>;
+  last?: InputMaybe<Scalars["Int"]>;
+  orderBy?: InputMaybe<PaginationOrderBy>;
 };
 
 export type IssueSearchResultAiPromptProgressesArgs = {
@@ -11537,6 +11768,8 @@ export type IssueUpdateInput = {
   title?: InputMaybe<Scalars["String"]>;
   /** Whether the issue has been trashed. */
   trashed?: InputMaybe<Scalars["Boolean"]>;
+  /** [Internal] Whether this issue has been explicitly marked as trusted. */
+  trusted?: InputMaybe<Scalars["Boolean"]>;
 };
 
 /** Payload for an issue webhook. */
@@ -11984,6 +12217,12 @@ export type Mutation = {
   agentSessionUpdate: AgentSessionPayload;
   /** Updates the externalUrl of an agent session, which is an agent-hosted page associated with this session. */
   agentSessionUpdateExternalUrl: AgentSessionPayload;
+  /** Creates an agent skill. */
+  agentSkillCreate: AgentSkillPayload;
+  /** Deletes an agent skill. */
+  agentSkillDelete: DeletePayload;
+  /** Updates an agent skill. */
+  agentSkillUpdate: AgentSkillPayload;
   /** Creates an integration api key for Airbyte to connect with Linear. */
   airbyteIntegrationConnect: IntegrationPayload;
   /** Creates a new attachment, or updates existing if the same `url` and `issueId` is used. To create an integration-aware attachment, use the integration-specific mutations such as `attachmentLinkZendesk`, `attachmentLinkSlack`, or `attachmentLinkURL` instead. */
@@ -12102,6 +12341,8 @@ export type Mutation = {
   emailIntakeAddressCreate: EmailIntakeAddressPayload;
   /** Deletes an email intake address object. */
   emailIntakeAddressDelete: DeletePayload;
+  /** Requests an immediate, on-demand SES domain verification status check for an email intake address and keeps it in the frequent (per-minute) check lane for a short window. Use when a user is actively configuring their custom sending domain so authorization converges quickly instead of waiting for the once-a-day lane. */
+  emailIntakeAddressRefreshSesDomainStatus: EmailIntakeAddressRefreshSesDomainStatusPayload;
   /** Rotates an existing email intake address. */
   emailIntakeAddressRotate: EmailIntakeAddressPayload;
   /** Updates an existing email intake address. */
@@ -12763,6 +13004,19 @@ export type MutationAgentSessionUpdateExternalUrlArgs = {
   input: AgentSessionUpdateExternalUrlInput;
 };
 
+export type MutationAgentSkillCreateArgs = {
+  input: AgentSkillCreateInput;
+};
+
+export type MutationAgentSkillDeleteArgs = {
+  id: Scalars["String"];
+};
+
+export type MutationAgentSkillUpdateArgs = {
+  id: Scalars["String"];
+  input: AgentSkillUpdateInput;
+};
+
 export type MutationAirbyteIntegrationConnectArgs = {
   input: AirbyteConfigurationInput;
 };
@@ -12925,7 +13179,7 @@ export type MutationContactSalesCreateArgs = {
 
 export type MutationCreateCsvExportReportArgs = {
   includePrivateTeamIds?: InputMaybe<Array<Scalars["String"]>>;
-  includeProtectedTeamIds?: InputMaybe<Array<Scalars["String"]>>;
+  includeRestrictedTeamIds?: InputMaybe<Array<Scalars["String"]>>;
 };
 
 export type MutationCreateInitiativeUpdateReminderArgs = {
@@ -13079,6 +13333,10 @@ export type MutationEmailIntakeAddressCreateArgs = {
 };
 
 export type MutationEmailIntakeAddressDeleteArgs = {
+  id: Scalars["String"];
+};
+
+export type MutationEmailIntakeAddressRefreshSesDomainStatusArgs = {
   id: Scalars["String"];
 };
 
@@ -15120,6 +15378,8 @@ export type NullableInitiativeFilter = {
   or?: InputMaybe<Array<NullableInitiativeFilter>>;
   /** Filters that the initiative owner must satisfy. */
   owner?: InputMaybe<NullableUserFilter>;
+  /** [Internal] Comparator for the initiative priority. */
+  priority?: InputMaybe<NullableNumberComparator>;
   /** Comparator for the initiative slug ID. */
   slugId?: InputMaybe<StringComparator>;
   /** Comparator for the initiative started at date. */
@@ -15364,7 +15624,7 @@ export type NullableProjectFilter = {
   null?: InputMaybe<Scalars["Boolean"]>;
   /** Compound filters, one of which need to be matched by the project. */
   or?: InputMaybe<Array<NullableProjectFilter>>;
-  /** Comparator for the projects priority. */
+  /** Comparator for the project priority. */
   priority?: InputMaybe<NullableNumberComparator>;
   /** Filters that the project's milestones must satisfy. */
   projectMilestones?: InputMaybe<ProjectMilestoneCollectionFilter>;
@@ -15382,7 +15642,7 @@ export type NullableProjectFilter = {
   startedAt?: InputMaybe<NullableDateComparator>;
   /** [DEPRECATED] Comparator for the project state. */
   state?: InputMaybe<StringComparator>;
-  /** Filters that the project's status must satisfy. */
+  /** Filters that the project status must satisfy. */
   status?: InputMaybe<ProjectStatusFilter>;
   /** Comparator for the project target date. */
   targetDate?: InputMaybe<NullableDateComparator>;
@@ -15484,7 +15744,7 @@ export type NullableTeamFilter = {
   description?: InputMaybe<NullableStringComparator>;
   /** Comparator for the identifier. */
   id?: InputMaybe<IdComparator>;
-  /** Filters that the teams issues must satisfy. */
+  /** Filters that the team's issues must satisfy. */
   issues?: InputMaybe<IssueCollectionFilter>;
   /** Comparator for the team key. */
   key?: InputMaybe<StringComparator>;
@@ -15496,16 +15756,20 @@ export type NullableTeamFilter = {
   null?: InputMaybe<Scalars["Boolean"]>;
   /** Compound filters, one of which need to be matched by the team. */
   or?: InputMaybe<Array<NullableTeamFilter>>;
-  /** Filters that the teams parent must satisfy. */
+  /** Filters that the team's parent must satisfy. */
   parent?: InputMaybe<NullableTeamFilter>;
-  /** Comparator for the team privacy. */
+  /** [DEPRECATED] Comparator for the team privacy. */
   private?: InputMaybe<BooleanComparator>;
   /** Filters that the team's release pipelines must satisfy. */
   releasePipelines?: InputMaybe<ReleasePipelineCollectionFilter>;
+  /** [Internal] Filters that the private team forming this team's visibility boundary must satisfy. Only relevant for non-public teams. */
+  restrictedBy?: InputMaybe<NullableTeamFilter>;
   /** Comparator for the time at which the team was retired. */
   retiredAt?: InputMaybe<NullableDateComparator>;
   /** Comparator for the updated at date. */
   updatedAt?: InputMaybe<DateComparator>;
+  /** Comparator for the team visibility. */
+  visibility?: InputMaybe<TeamVisibilityComparator>;
 };
 
 /** Template filtering options. */
@@ -15644,6 +15908,8 @@ export type OAuthApplication = {
   developerUrl: Scalars["String"];
   /** Distribution setting for the OAuth application. Private applications are only installable by the owning workspace. */
   distribution: OAuthApplicationDistribution;
+  /** OAuth grant types supported by this application. authorization_code is always included. */
+  grantTypes: Array<OAuthApplicationGrantType>;
   /** The unique identifier of the OAuth application. */
   id: Scalars["String"];
   /** URL of the OAuth application's icon. Null if not set. */
@@ -15676,7 +15942,9 @@ export type OAuthApplicationCreateInput = {
   /** Name of the developer or company that built the OAuth application. */
   developer: Scalars["String"];
   /** URL of the developer's website, homepage, or documentation. */
-  developerUrl: Scalars["String"];
+  developerUrl?: InputMaybe<Scalars["String"]>;
+  /** OAuth grant capabilities the app may use. authorization_code is required. Defaults to authorization_code. */
+  grantTypes?: InputMaybe<Array<OAuthApplicationGrantType>>;
   /** Optional client-supplied idempotency key. Reusing the same key with the same managing OAuth application returns the existing OAuth application instead of creating a duplicate. The key does not apply to archived applications. */
   idempotencyKey?: InputMaybe<Scalars["String"]>;
   /** URL of the OAuth application's icon. */
@@ -15708,6 +15976,12 @@ export type OAuthApplicationCreatePayload = {
 export enum OAuthApplicationDistribution {
   Private = "private",
   Public = "public",
+}
+
+/** OAuth grant type supported by an OAuth application. */
+export enum OAuthApplicationGrantType {
+  AuthorizationCode = "authorization_code",
+  ClientCredentials = "client_credentials",
 }
 
 /** The result of an OAuth application mutation. */
@@ -15745,6 +16019,8 @@ export type OAuthApplicationUpdateInput = {
   developer?: InputMaybe<Scalars["String"]>;
   /** URL of the developer's website, homepage, or documentation. */
   developerUrl?: InputMaybe<Scalars["String"]>;
+  /** OAuth grant capabilities the app may use. authorization_code is required. Omit to keep the existing grant types. */
+  grantTypes?: InputMaybe<Array<OAuthApplicationGrantType>>;
   /** URL of the OAuth application's icon. */
   imageUrl?: InputMaybe<Scalars["String"]>;
   /** The OAuth application's name. */
@@ -16207,7 +16483,9 @@ export type OrganizationCancelDeletePayload = {
 
 /** [Internal] Input for updating Coding Sessions settings for the workspace. */
 export type OrganizationCodingAgentSettingsInput = {
-  /** [Internal] The model preference used for Coding Sessions sessions. */
+  /** [Internal] The provider-agnostic reasoning effort level used for Coding Sessions. Clamped to the selected model's provider when the session runs. */
+  effort?: InputMaybe<Scalars["String"]>;
+  /** [Internal] The model preference used for Coding Sessions. */
   model?: InputMaybe<Scalars["String"]>;
 };
 
@@ -16556,8 +16834,6 @@ export type OrganizationUpdateInput = {
   aiTelemetryEnabled?: InputMaybe<Scalars["Boolean"]>;
   /** Whether the workspace has enabled resolved thread AI summaries. */
   aiThreadSummariesEnabled?: InputMaybe<Scalars["Boolean"]>;
-  /** List of services that are allowed to be used for login. */
-  allowedAuthServices?: InputMaybe<Array<Scalars["String"]>>;
   /** Allowed file upload content types. */
   allowedFileUploadContentTypes?: InputMaybe<Array<Scalars["String"]>>;
   /** The authentication settings for the workspace. */
@@ -16590,8 +16866,6 @@ export type OrganizationUpdateInput = {
   gitLinkbackMessagesEnabled?: InputMaybe<Scalars["Boolean"]>;
   /** Whether the Git integration linkback messages should be sent for public repositories. */
   gitPublicLinkbackMessagesEnabled?: InputMaybe<Scalars["Boolean"]>;
-  /** Whether to hide other workspaces for new users signing up with email domains claimed by this organization. */
-  hideNonPrimaryOrganizations?: InputMaybe<Scalars["Boolean"]>;
   /** Whether HIPAA compliance is enabled for the workspace. */
   hipaaComplianceEnabled?: InputMaybe<Scalars["Boolean"]>;
   /** [ALPHA] The n-weekly frequency at which to prompt for initiative updates. */
@@ -17505,7 +17779,7 @@ export type ProjectCollectionFilter = {
   nextProjectMilestone?: InputMaybe<ProjectMilestoneFilter>;
   /** Compound filters, one of which need to be matched by the project. */
   or?: InputMaybe<Array<ProjectCollectionFilter>>;
-  /** Comparator for the projects priority. */
+  /** Comparator for the project priority. */
   priority?: InputMaybe<NullableNumberComparator>;
   /** Filters that the project's milestones must satisfy. */
   projectMilestones?: InputMaybe<ProjectMilestoneCollectionFilter>;
@@ -17525,7 +17799,7 @@ export type ProjectCollectionFilter = {
   startedAt?: InputMaybe<NullableDateComparator>;
   /** [DEPRECATED] Comparator for the project state. */
   state?: InputMaybe<StringComparator>;
-  /** Filters that the project's status must satisfy. */
+  /** Filters that the project status must satisfy. */
   status?: InputMaybe<ProjectStatusFilter>;
   /** Comparator for the project target date. */
   targetDate?: InputMaybe<NullableDateComparator>;
@@ -17663,7 +17937,7 @@ export type ProjectFilter = {
   nextProjectMilestone?: InputMaybe<ProjectMilestoneFilter>;
   /** Compound filters, one of which need to be matched by the project. */
   or?: InputMaybe<Array<ProjectFilter>>;
-  /** Comparator for the projects priority. */
+  /** Comparator for the project priority. */
   priority?: InputMaybe<NullableNumberComparator>;
   /** Filters that the project's milestones must satisfy. */
   projectMilestones?: InputMaybe<ProjectMilestoneCollectionFilter>;
@@ -17681,7 +17955,7 @@ export type ProjectFilter = {
   startedAt?: InputMaybe<NullableDateComparator>;
   /** [DEPRECATED] Comparator for the project state. */
   state?: InputMaybe<StringComparator>;
-  /** Filters that the project's status must satisfy. */
+  /** Filters that the project status must satisfy. */
   status?: InputMaybe<ProjectStatusFilter>;
   /** Comparator for the project target date. */
   targetDate?: InputMaybe<NullableDateComparator>;
@@ -19722,6 +19996,10 @@ export type Query = {
   agentSessionSandbox?: Maybe<CodingAgentSandboxPayload>;
   /** All agent sessions. */
   agentSessions: AgentSessionConnection;
+  /** A specific agent skill. */
+  agentSkill: AgentSkill;
+  /** All agent skills. */
+  agentSkills: AgentSkillConnection;
   /** Retrieves public information about an OAuth application by its client ID. Used during the authorization flow to display application details to the user. */
   applicationInfo: Application;
   /** Recently archived GitHub integrations. Returns integrations archived within the last 30 days. */
@@ -20079,6 +20357,20 @@ export type QueryAgentSessionSandboxArgs = {
 export type QueryAgentSessionsArgs = {
   after?: InputMaybe<Scalars["String"]>;
   before?: InputMaybe<Scalars["String"]>;
+  first?: InputMaybe<Scalars["Int"]>;
+  includeArchived?: InputMaybe<Scalars["Boolean"]>;
+  last?: InputMaybe<Scalars["Int"]>;
+  orderBy?: InputMaybe<PaginationOrderBy>;
+};
+
+export type QueryAgentSkillArgs = {
+  id: Scalars["String"];
+};
+
+export type QueryAgentSkillsArgs = {
+  after?: InputMaybe<Scalars["String"]>;
+  before?: InputMaybe<Scalars["String"]>;
+  filter?: InputMaybe<AgentSkillFilter>;
   first?: InputMaybe<Scalars["Int"]>;
   includeArchived?: InputMaybe<Scalars["Boolean"]>;
   last?: InputMaybe<Scalars["Int"]>;
@@ -21471,6 +21763,8 @@ export type ReleaseNote = Node & {
   id: Scalars["ID"];
   /** The most recent release covered by this note. */
   lastRelease?: Maybe<Release>;
+  /** The release pipeline that this note belongs to. A note always belongs to exactly one pipeline. */
+  pipeline: ReleasePipeline;
   /** The number of releases covered by this note. */
   releaseCount: Scalars["Int"];
   /** Releases included in the note. */
@@ -23394,15 +23688,23 @@ export type Team = Node & {
   progressHistory: Scalars["JSONObject"];
   /** Projects associated with the team. */
   projects: ProjectConnection;
-  /** [Internal] For protected teams, the enclosing private team that forms the visibility boundary. Null for public and private teams. */
+  /**
+   * [Internal] For restricted teams, the enclosing private team that forms the visibility boundary.
+   * @deprecated Use restrictedBy instead.
+   */
   protectedBy?: Maybe<Team>;
+  /**
+   * [Internal] The identifier of the enclosing private team that forms the visibility boundary for restricted teams.
+   * @deprecated Use restrictedById instead.
+   */
+  protectedById?: Maybe<Scalars["String"]>;
   /** Release pipelines associated with the team. */
   releasePipelines: ReleasePipelineConnection;
   /** Whether an issue needs to have a priority set before leaving triage. */
   requirePriorityToLeaveTriage: Scalars["Boolean"];
   /** [Internal] Sections shown on the team home that group pinned resources. */
   resourceSections: Array<TeamResourceSection>;
-  /** [Internal] For restricted teams, the enclosing private team that forms the visibility boundary. Alias for protectedBy. */
+  /** [Internal] For restricted teams, the enclosing private team that forms the visibility boundary. Null for public and private teams. */
   restrictedBy?: Maybe<Team>;
   /** [Internal] The identifier of the enclosing private team that forms the visibility boundary for restricted teams. */
   restrictedById?: Maybe<Scalars["String"]>;
@@ -23752,7 +24054,7 @@ export type TeamFilter = {
   description?: InputMaybe<NullableStringComparator>;
   /** Comparator for the identifier. */
   id?: InputMaybe<IdComparator>;
-  /** Filters that the teams issues must satisfy. */
+  /** Filters that the team's issues must satisfy. */
   issues?: InputMaybe<IssueCollectionFilter>;
   /** Comparator for the team key. */
   key?: InputMaybe<StringComparator>;
@@ -23762,16 +24064,20 @@ export type TeamFilter = {
   name?: InputMaybe<StringComparator>;
   /** Compound filters, one of which need to be matched by the team. */
   or?: InputMaybe<Array<TeamFilter>>;
-  /** Filters that the teams parent must satisfy. */
+  /** Filters that the team's parent must satisfy. */
   parent?: InputMaybe<NullableTeamFilter>;
-  /** Comparator for the team privacy. */
+  /** [DEPRECATED] Comparator for the team privacy. */
   private?: InputMaybe<BooleanComparator>;
   /** Filters that the team's release pipelines must satisfy. */
   releasePipelines?: InputMaybe<ReleasePipelineCollectionFilter>;
+  /** [Internal] Filters that the private team forming this team's visibility boundary must satisfy. Only relevant for non-public teams. */
+  restrictedBy?: InputMaybe<NullableTeamFilter>;
   /** Comparator for the time at which the team was retired. */
   retiredAt?: InputMaybe<NullableDateComparator>;
   /** Comparator for the updated at date. */
   updatedAt?: InputMaybe<DateComparator>;
+  /** Comparator for the team visibility. */
+  visibility?: InputMaybe<TeamVisibilityComparator>;
 };
 
 /** A join entity that defines a user's membership in a team. Each membership record links a user to a team and tracks whether the user is a team owner. Users can be members of multiple teams, and their memberships determine which teams' issues and resources they can access. */
@@ -24109,12 +24415,24 @@ export type TeamUpdateInput = {
   upcomingCycleCount?: InputMaybe<Scalars["Float"]>;
 };
 
-/** The visibility of a team. A team can be public, private, or restricted within an enclosing private-team boundary. The protected enum value remains as a legacy alias for compatibility. */
+/** The visibility of a team. A team can be public, private, or restricted within an enclosing private-team boundary. */
 export enum TeamVisibility {
   Private = "private",
   Public = "public",
   Restricted = "restricted",
 }
+
+/** Comparator for team visibility. */
+export type TeamVisibilityComparator = {
+  /** Equals constraint. */
+  eq?: InputMaybe<TeamVisibility>;
+  /** In-array constraint. */
+  in?: InputMaybe<Array<TeamVisibility>>;
+  /** Not-equals constraint. */
+  neq?: InputMaybe<TeamVisibility>;
+  /** Not-in-array constraint. */
+  nin?: InputMaybe<Array<TeamVisibility>>;
+};
 
 /** Team properties including parent information for guidance rules. */
 export type TeamWithParentWebhookPayload = {
@@ -26235,6 +26553,8 @@ export type WorkflowDefinition = Node & {
   slugId: Scalars["String"];
   /** The sort order of the workflow definition within its siblings. */
   sortOrder: Scalars["String"];
+  /** Aggregated usage stats for this automation workflow definition. */
+  stats?: Maybe<Scalars["JSONObject"]>;
   /** The team associated with the workflow. If not set, the workflow is associated with the entire workspace. */
   team?: Maybe<Team>;
   /** The event that triggers the workflow, such as entity creation, update, or a specific state change. */
@@ -26508,9 +26828,21 @@ export type IdentityProviderFragment = { __typename: "IdentityProvider" } & Pick
   | "ssoSigningCert"
 >;
 
+type AiConversationBasePart_AiConversationElicitationPart_Fragment = {
+  __typename: "AiConversationElicitationPart";
+} & Pick<AiConversationElicitationPart, "id" | "type" | "kind" | "title"> & {
+    metadata: { __typename: "AiConversationPartMetadata" } & Pick<
+      AiConversationPartMetadata,
+      "feedback" | "evalLogId" | "phase" | "endedAt" | "startedAt" | "turnId"
+    >;
+    options: Array<
+      { __typename: "AiConversationElicitationOption" } & Pick<AiConversationElicitationOption, "prompt" | "label">
+    >;
+  };
+
 type AiConversationBasePart_AiConversationErrorPart_Fragment = { __typename: "AiConversationErrorPart" } & Pick<
   AiConversationErrorPart,
-  "id" | "type" | "message"
+  "id" | "type" | "errorType" | "message"
 > & {
     metadata: { __typename: "AiConversationPartMetadata" } & Pick<
       AiConversationPartMetadata,
@@ -27243,7 +27575,7 @@ type AiConversationBasePart_AiConversationWidgetPart_Fragment = { __typename: "A
             args?: Maybe<
               { __typename: "AiConversationEntityCardWidgetArgs" } & Pick<
                 AiConversationEntityCardWidgetArgs,
-                "note" | "id" | "action"
+                "note" | "actionSummary" | "id" | "action"
               >
             >;
           })
@@ -27271,6 +27603,7 @@ type AiConversationBasePart_AiConversationWidgetPart_Fragment = { __typename: "A
   };
 
 export type AiConversationBasePartFragment =
+  | AiConversationBasePart_AiConversationElicitationPart_Fragment
   | AiConversationBasePart_AiConversationErrorPart_Fragment
   | AiConversationBasePart_AiConversationEventPart_Fragment
   | AiConversationBasePart_AiConversationPromptPart_Fragment
@@ -29627,6 +29960,19 @@ export type ProjectLabelFragment = { __typename: "ProjectLabel" } & Pick<
     retiredBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
   };
 
+export type AiConversationElicitationPartFragment = { __typename: "AiConversationElicitationPart" } & Pick<
+  AiConversationElicitationPart,
+  "id" | "kind" | "title" | "type"
+> & {
+    options: Array<
+      { __typename: "AiConversationElicitationOption" } & Pick<AiConversationElicitationOption, "prompt" | "label">
+    >;
+    metadata: { __typename: "AiConversationPartMetadata" } & Pick<
+      AiConversationPartMetadata,
+      "feedback" | "evalLogId" | "phase" | "endedAt" | "startedAt" | "turnId"
+    >;
+  };
+
 export type AgentSessionToPullRequestFragment = { __typename: "AgentSessionToPullRequest" } & Pick<
   AgentSessionToPullRequest,
   "updatedAt" | "archivedAt" | "createdAt" | "id"
@@ -31163,6 +31509,7 @@ export type ReleaseNoteFragment = { __typename: "ReleaseNote" } & Pick<
     >;
     firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
     lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+    pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
   };
 
 export type ReleasePipelineFragment = { __typename: "ReleasePipeline" } & Pick<
@@ -31239,6 +31586,7 @@ export type ReleaseFragment = { __typename: "Release" } & Pick<
           >;
           firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
           lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+          pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
         }
     >;
     stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -31309,6 +31657,11 @@ export type DocumentFragment = { __typename: "Document" } & Pick<
     creator?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
     updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
   };
+
+export type AiConversationElicitationOptionFragment = { __typename: "AiConversationElicitationOption" } & Pick<
+  AiConversationElicitationOption,
+  "prompt" | "label"
+>;
 
 export type AgentSessionFragment = { __typename: "AgentSession" } & Pick<
   AgentSession,
@@ -32670,6 +33023,28 @@ export type NotificationDeliveryPreferencesScheduleFragment = {
     >;
   };
 
+export type AgentSkillFragment = { __typename: "AgentSkill" } & Pick<
+  AgentSkill,
+  | "icon"
+  | "teamId"
+  | "updatedAt"
+  | "recentUsageCount"
+  | "body"
+  | "color"
+  | "description"
+  | "title"
+  | "slugId"
+  | "archivedAt"
+  | "createdAt"
+  | "lastUsedAt"
+  | "id"
+  | "shared"
+> & {
+    creator: { __typename?: "User" } & Pick<User, "id">;
+    lastUpdatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+    owner: { __typename?: "User" } & Pick<User, "id">;
+  };
+
 export type SesDomainIdentityFragment = { __typename: "SesDomainIdentity" } & Pick<
   SesDomainIdentity,
   "region" | "domain" | "updatedAt" | "archivedAt" | "createdAt" | "id" | "canSendFromCustomDomain"
@@ -32761,7 +33136,7 @@ export type AiConversationWidgetPartFragment = { __typename: "AiConversationWidg
             args?: Maybe<
               { __typename: "AiConversationEntityCardWidgetArgs" } & Pick<
                 AiConversationEntityCardWidgetArgs,
-                "note" | "id" | "action"
+                "note" | "actionSummary" | "id" | "action"
               >
             >;
           })
@@ -32920,6 +33295,7 @@ export type OAuthApplicationFragment = { __typename: "OAuthApplication" } & Pick
   | "redirectUris"
   | "distribution"
   | "developer"
+  | "grantTypes"
   | "webhookResourceTypes"
   | "clientId"
   | "name"
@@ -32949,7 +33325,7 @@ export type AgentActivityFragment = { __typename: "AgentActivity" } & Pick<
           "action" | "parameter" | "result" | "type"
         >)
       | ({ __typename: "AgentActivityElicitationContent" } & Pick<AgentActivityElicitationContent, "body" | "type">)
-      | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "body" | "type">)
+      | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "reasonCode" | "body" | "type">)
       | ({ __typename: "AgentActivityPromptContent" } & Pick<AgentActivityPromptContent, "body" | "type">)
       | ({ __typename: "AgentActivityResponseContent" } & Pick<AgentActivityResponseContent, "body" | "type">)
       | ({ __typename: "AgentActivityThoughtContent" } & Pick<AgentActivityThoughtContent, "body" | "type">);
@@ -32985,6 +33361,7 @@ export type AttachmentFragment = { __typename: "Attachment" } & Pick<
 
 export type WorkflowDefinitionFragment = { __typename: "WorkflowDefinition" } & Pick<
   WorkflowDefinition,
+  | "stats"
   | "schedule"
   | "lastExecutedAt"
   | "description"
@@ -33072,7 +33449,7 @@ export type ReactionFragment = { __typename: "Reaction" } & Pick<
 
 export type AiConversationErrorPartFragment = { __typename: "AiConversationErrorPart" } & Pick<
   AiConversationErrorPart,
-  "id" | "type" | "message"
+  "id" | "errorType" | "type" | "message"
 > & {
     metadata: { __typename: "AiConversationPartMetadata" } & Pick<
       AiConversationPartMetadata,
@@ -33616,7 +33993,7 @@ export type AgentActivityElicitationContentFragment = { __typename: "AgentActivi
 
 export type AgentActivityErrorContentFragment = { __typename: "AgentActivityErrorContent" } & Pick<
   AgentActivityErrorContent,
-  "body" | "type"
+  "reasonCode" | "body" | "type"
 >;
 
 export type AiPromptRulesFragment = { __typename: "AiPromptRules" } & Pick<
@@ -33862,6 +34239,7 @@ export type IssueHistoryTriageRuleMetadataFragment = { __typename: "IssueHistory
   updatedByTriageRule?: Maybe<
     { __typename: "WorkflowDefinition" } & Pick<
       WorkflowDefinition,
+      | "stats"
       | "schedule"
       | "lastExecutedAt"
       | "description"
@@ -33900,6 +34278,7 @@ export type IssueHistoryWorkflowMetadataFragment = { __typename: "IssueHistoryWo
   workflowDefinition?: Maybe<
     { __typename: "WorkflowDefinition" } & Pick<
       WorkflowDefinition,
+      | "stats"
       | "schedule"
       | "lastExecutedAt"
       | "description"
@@ -37818,6 +38197,11 @@ export type AgentActivityPayloadFragment = { __typename: "AgentActivityPayload" 
   "lastSyncId" | "success"
 > & { agentActivity: { __typename?: "AgentActivity" } & Pick<AgentActivity, "id"> };
 
+export type AgentSkillPayloadFragment = { __typename: "AgentSkillPayload" } & Pick<
+  AgentSkillPayload,
+  "lastSyncId" | "success"
+> & { agentSkill: { __typename?: "AgentSkill" } & Pick<AgentSkill, "id"> };
+
 export type AttachmentPayloadFragment = { __typename: "AttachmentPayload" } & Pick<
   AttachmentPayload,
   "lastSyncId" | "success"
@@ -37959,6 +38343,10 @@ export type IssueImportDeletePayloadFragment = { __typename: "IssueImportDeleteP
     >;
   };
 
+export type EmailIntakeAddressRefreshSesDomainStatusPayloadFragment = {
+  __typename: "EmailIntakeAddressRefreshSesDomainStatusPayload";
+} & Pick<EmailIntakeAddressRefreshSesDomainStatusPayload, "success">;
+
 export type OAuthApplicationRotateSecretPayloadFragment = { __typename: "OAuthApplicationRotateSecretPayload" } & Pick<
   OAuthApplicationRotateSecretPayload,
   "clientSecret" | "success"
@@ -38090,7 +38478,10 @@ export type AgentActivityConnectionFragment = { __typename: "AgentActivityConnec
               "action" | "parameter" | "result" | "type"
             >)
           | ({ __typename: "AgentActivityElicitationContent" } & Pick<AgentActivityElicitationContent, "body" | "type">)
-          | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "body" | "type">)
+          | ({ __typename: "AgentActivityErrorContent" } & Pick<
+              AgentActivityErrorContent,
+              "reasonCode" | "body" | "type"
+            >)
           | ({ __typename: "AgentActivityPromptContent" } & Pick<AgentActivityPromptContent, "body" | "type">)
           | ({ __typename: "AgentActivityResponseContent" } & Pick<AgentActivityResponseContent, "body" | "type">)
           | ({ __typename: "AgentActivityThoughtContent" } & Pick<AgentActivityThoughtContent, "body" | "type">);
@@ -38154,6 +38545,36 @@ export type AgentSessionToPullRequestConnectionFragment = { __typename: "AgentSe
       AgentSessionToPullRequest,
       "updatedAt" | "archivedAt" | "createdAt" | "id"
     > & { agentSession: { __typename?: "AgentSession" } & Pick<AgentSession, "id"> }
+  >;
+  pageInfo: { __typename: "PageInfo" } & Pick<
+    PageInfo,
+    "startCursor" | "endCursor" | "hasPreviousPage" | "hasNextPage"
+  >;
+};
+
+export type AgentSkillConnectionFragment = { __typename: "AgentSkillConnection" } & {
+  nodes: Array<
+    { __typename: "AgentSkill" } & Pick<
+      AgentSkill,
+      | "icon"
+      | "teamId"
+      | "updatedAt"
+      | "recentUsageCount"
+      | "body"
+      | "color"
+      | "description"
+      | "title"
+      | "slugId"
+      | "archivedAt"
+      | "createdAt"
+      | "lastUsedAt"
+      | "id"
+      | "shared"
+    > & {
+        creator: { __typename?: "User" } & Pick<User, "id">;
+        lastUpdatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+        owner: { __typename?: "User" } & Pick<User, "id">;
+      }
   >;
   pageInfo: { __typename: "PageInfo" } & Pick<
     PageInfo,
@@ -38852,7 +39273,7 @@ type AiConversationBaseWidget_AiConversationEntityCardWidget_Fragment = {
     args?: Maybe<
       { __typename: "AiConversationEntityCardWidgetArgs" } & Pick<
         AiConversationEntityCardWidgetArgs,
-        "note" | "id" | "action"
+        "note" | "actionSummary" | "id" | "action"
       >
     >;
   };
@@ -38994,14 +39415,14 @@ export type AiConversationEntityCardWidgetFragment = { __typename: "AiConversati
     args?: Maybe<
       { __typename: "AiConversationEntityCardWidgetArgs" } & Pick<
         AiConversationEntityCardWidgetArgs,
-        "note" | "id" | "action"
+        "note" | "actionSummary" | "id" | "action"
       >
     >;
   };
 
 export type AiConversationEntityCardWidgetArgsFragment = { __typename: "AiConversationEntityCardWidgetArgs" } & Pick<
   AiConversationEntityCardWidgetArgs,
-  "note" | "id" | "action"
+  "note" | "actionSummary" | "id" | "action"
 >;
 
 export type AiConversationEntityListWidgetFragment = { __typename: "AiConversationEntityListWidget" } & Pick<
@@ -42587,6 +43008,8 @@ type Node_AgentSessionToPullRequest_Fragment = { __typename: "AgentSessionToPull
   "id"
 >;
 
+type Node_AgentSkill_Fragment = { __typename: "AgentSkill" } & Pick<AgentSkill, "id">;
+
 type Node_AiConversation_Fragment = { __typename: "AiConversation" } & Pick<AiConversation, "id">;
 
 type Node_AiPromptProgress_Fragment = { __typename: "AiPromptProgress" } & Pick<AiPromptProgress, "id">;
@@ -42857,6 +43280,7 @@ export type NodeFragment =
   | Node_AgentActivity_Fragment
   | Node_AgentSession_Fragment
   | Node_AgentSessionToPullRequest_Fragment
+  | Node_AgentSkill_Fragment
   | Node_AiConversation_Fragment
   | Node_AiPromptProgress_Fragment
   | Node_AiPromptRules_Fragment
@@ -44169,6 +44593,7 @@ export type ReleaseConnectionFragment = { __typename: "ReleaseConnection" } & {
               >;
               firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
               lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+              pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
             }
         >;
         stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -44227,6 +44652,7 @@ export type ReleaseNoteConnectionFragment = { __typename: "ReleaseNoteConnection
         >;
         firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
         lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+        pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
       }
   >;
   pageInfo: { __typename: "PageInfo" } & Pick<
@@ -47653,7 +48079,10 @@ export type AgentActivitiesQuery = { __typename?: "Query" } & {
                 AgentActivityElicitationContent,
                 "body" | "type"
               >)
-            | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "body" | "type">)
+            | ({ __typename: "AgentActivityErrorContent" } & Pick<
+                AgentActivityErrorContent,
+                "reasonCode" | "body" | "type"
+              >)
             | ({ __typename: "AgentActivityPromptContent" } & Pick<AgentActivityPromptContent, "body" | "type">)
             | ({ __typename: "AgentActivityResponseContent" } & Pick<AgentActivityResponseContent, "body" | "type">)
             | ({ __typename: "AgentActivityThoughtContent" } & Pick<AgentActivityThoughtContent, "body" | "type">);
@@ -47684,7 +48113,10 @@ export type AgentActivityQuery = { __typename?: "Query" } & {
             "action" | "parameter" | "result" | "type"
           >)
         | ({ __typename: "AgentActivityElicitationContent" } & Pick<AgentActivityElicitationContent, "body" | "type">)
-        | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "body" | "type">)
+        | ({ __typename: "AgentActivityErrorContent" } & Pick<
+            AgentActivityErrorContent,
+            "reasonCode" | "body" | "type"
+          >)
         | ({ __typename: "AgentActivityPromptContent" } & Pick<AgentActivityPromptContent, "body" | "type">)
         | ({ __typename: "AgentActivityResponseContent" } & Pick<AgentActivityResponseContent, "body" | "type">)
         | ({ __typename: "AgentActivityThoughtContent" } & Pick<AgentActivityThoughtContent, "body" | "type">);
@@ -47759,7 +48191,10 @@ export type AgentSession_ActivitiesQuery = { __typename?: "Query" } & {
                   AgentActivityElicitationContent,
                   "body" | "type"
                 >)
-              | ({ __typename: "AgentActivityErrorContent" } & Pick<AgentActivityErrorContent, "body" | "type">)
+              | ({ __typename: "AgentActivityErrorContent" } & Pick<
+                  AgentActivityErrorContent,
+                  "reasonCode" | "body" | "type"
+                >)
               | ({ __typename: "AgentActivityPromptContent" } & Pick<AgentActivityPromptContent, "body" | "type">)
               | ({ __typename: "AgentActivityResponseContent" } & Pick<AgentActivityResponseContent, "body" | "type">)
               | ({ __typename: "AgentActivityThoughtContent" } & Pick<AgentActivityThoughtContent, "body" | "type">);
@@ -47816,6 +48251,76 @@ export type AgentSessionsQuery = { __typename?: "Query" } & {
           creator?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           dismissedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+        }
+    >;
+    pageInfo: { __typename: "PageInfo" } & Pick<
+      PageInfo,
+      "startCursor" | "endCursor" | "hasPreviousPage" | "hasNextPage"
+    >;
+  };
+};
+
+export type AgentSkillQueryVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type AgentSkillQuery = { __typename?: "Query" } & {
+  agentSkill: { __typename: "AgentSkill" } & Pick<
+    AgentSkill,
+    | "icon"
+    | "teamId"
+    | "updatedAt"
+    | "recentUsageCount"
+    | "body"
+    | "color"
+    | "description"
+    | "title"
+    | "slugId"
+    | "archivedAt"
+    | "createdAt"
+    | "lastUsedAt"
+    | "id"
+    | "shared"
+  > & {
+      creator: { __typename?: "User" } & Pick<User, "id">;
+      lastUpdatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+      owner: { __typename?: "User" } & Pick<User, "id">;
+    };
+};
+
+export type AgentSkillsQueryVariables = Exact<{
+  after?: InputMaybe<Scalars["String"]>;
+  before?: InputMaybe<Scalars["String"]>;
+  filter?: InputMaybe<AgentSkillFilter>;
+  first?: InputMaybe<Scalars["Int"]>;
+  includeArchived?: InputMaybe<Scalars["Boolean"]>;
+  last?: InputMaybe<Scalars["Int"]>;
+  orderBy?: InputMaybe<PaginationOrderBy>;
+}>;
+
+export type AgentSkillsQuery = { __typename?: "Query" } & {
+  agentSkills: { __typename: "AgentSkillConnection" } & {
+    nodes: Array<
+      { __typename: "AgentSkill" } & Pick<
+        AgentSkill,
+        | "icon"
+        | "teamId"
+        | "updatedAt"
+        | "recentUsageCount"
+        | "body"
+        | "color"
+        | "description"
+        | "title"
+        | "slugId"
+        | "archivedAt"
+        | "createdAt"
+        | "lastUsedAt"
+        | "id"
+        | "shared"
+      > & {
+          creator: { __typename?: "User" } & Pick<User, "id">;
+          lastUpdatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+          owner: { __typename?: "User" } & Pick<User, "id">;
         }
     >;
     pageInfo: { __typename: "PageInfo" } & Pick<
@@ -49036,6 +49541,7 @@ export type AttachmentIssue_ReleasesQuery = { __typename?: "Query" } & {
                   >;
                   firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                   lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                  pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                 }
             >;
             stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -56629,6 +57135,7 @@ export type Issue_ReleasesQuery = { __typename?: "Query" } & {
                   >;
                   firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                   lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                  pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                 }
             >;
             stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -58723,6 +59230,7 @@ export type IssueVcsBranchSearch_ReleasesQuery = { __typename?: "Query" } & {
                     >;
                     firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                     lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                    pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                   }
               >;
               stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -59103,6 +59611,7 @@ export type LatestReleaseByAccessKeyQuery = { __typename?: "Query" } & {
               >;
               firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
               lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+              pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
             }
         >;
         stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -63334,6 +63843,7 @@ export type RecentReleasesByAccessKeyQuery = { __typename?: "Query" } & {
               >;
               firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
               lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+              pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
             }
         >;
         stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -63402,6 +63912,7 @@ export type ReleaseQuery = { __typename?: "Query" } & {
             >;
             firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
             lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+            pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
           }
       >;
       stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -63716,6 +64227,7 @@ export type ReleaseNoteQuery = { __typename?: "Query" } & {
       >;
       firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
       lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+      pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
     };
 };
 
@@ -63830,6 +64342,7 @@ export type ReleaseNotesQuery = { __typename?: "Query" } & {
           >;
           firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
           lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+          pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
         }
     >;
     pageInfo: { __typename: "PageInfo" } & Pick<
@@ -63941,6 +64454,7 @@ export type ReleasePipeline_ReleasesQuery = { __typename?: "Query" } & {
                   >;
                   firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                   lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                  pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                 }
             >;
             stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -64177,6 +64691,7 @@ export type ReleasePipelineByAccessKey_ReleasesQuery = { __typename?: "Query" } 
                   >;
                   firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                   lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                  pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                 }
             >;
             stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -64415,6 +64930,7 @@ export type ReleaseSearchQuery = { __typename?: "Query" } & {
               >;
               firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
               lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+              pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
             }
         >;
         stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -64510,6 +65026,7 @@ export type ReleaseStage_ReleasesQuery = { __typename?: "Query" } & {
                   >;
                   firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                   lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                  pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
                 }
             >;
             stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -64618,6 +65135,7 @@ export type ReleasesQuery = { __typename?: "Query" } & {
                 >;
                 firstRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
                 lastRelease?: Maybe<{ __typename?: "Release" } & Pick<Release, "id">>;
+                pipeline: { __typename?: "ReleasePipeline" } & Pick<ReleasePipeline, "id">;
               }
           >;
           stage: { __typename?: "ReleaseStage" } & Pick<ReleaseStage, "id">;
@@ -69041,6 +69559,35 @@ export type AgentSessionUpdateExternalUrlMutation = { __typename?: "Mutation" } 
   > & { agentSession: { __typename?: "AgentSession" } & Pick<AgentSession, "id"> };
 };
 
+export type CreateAgentSkillMutationVariables = Exact<{
+  input: AgentSkillCreateInput;
+}>;
+
+export type CreateAgentSkillMutation = { __typename?: "Mutation" } & {
+  agentSkillCreate: { __typename: "AgentSkillPayload" } & Pick<AgentSkillPayload, "lastSyncId" | "success"> & {
+      agentSkill: { __typename?: "AgentSkill" } & Pick<AgentSkill, "id">;
+    };
+};
+
+export type DeleteAgentSkillMutationVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type DeleteAgentSkillMutation = { __typename?: "Mutation" } & {
+  agentSkillDelete: { __typename: "DeletePayload" } & Pick<DeletePayload, "entityId" | "lastSyncId" | "success">;
+};
+
+export type UpdateAgentSkillMutationVariables = Exact<{
+  id: Scalars["String"];
+  input: AgentSkillUpdateInput;
+}>;
+
+export type UpdateAgentSkillMutation = { __typename?: "Mutation" } & {
+  agentSkillUpdate: { __typename: "AgentSkillPayload" } & Pick<AgentSkillPayload, "lastSyncId" | "success"> & {
+      agentSkill: { __typename?: "AgentSkill" } & Pick<AgentSkill, "id">;
+    };
+};
+
 export type AirbyteIntegrationConnectMutationVariables = Exact<{
   input: AirbyteConfigurationInput;
 }>;
@@ -69332,7 +69879,7 @@ export type CreateContactMutation = { __typename?: "Mutation" } & {
 
 export type CreateCsvExportReportMutationVariables = Exact<{
   includePrivateTeamIds?: InputMaybe<Array<Scalars["String"]> | Scalars["String"]>;
-  includeProtectedTeamIds?: InputMaybe<Array<Scalars["String"]> | Scalars["String"]>;
+  includeRestrictedTeamIds?: InputMaybe<Array<Scalars["String"]> | Scalars["String"]>;
 }>;
 
 export type CreateCsvExportReportMutation = { __typename?: "Mutation" } & {
@@ -69720,6 +70267,17 @@ export type DeleteEmailIntakeAddressMutation = { __typename?: "Mutation" } & {
   emailIntakeAddressDelete: { __typename: "DeletePayload" } & Pick<
     DeletePayload,
     "entityId" | "lastSyncId" | "success"
+  >;
+};
+
+export type EmailIntakeAddressRefreshSesDomainStatusMutationVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type EmailIntakeAddressRefreshSesDomainStatusMutation = { __typename?: "Mutation" } & {
+  emailIntakeAddressRefreshSesDomainStatus: { __typename: "EmailIntakeAddressRefreshSesDomainStatusPayload" } & Pick<
+    EmailIntakeAddressRefreshSesDomainStatusPayload,
+    "success"
   >;
 };
 
@@ -78077,11 +78635,53 @@ export const AiConversationPartMetadataFragmentDoc = new TypedDocumentString(
     `,
   { fragmentName: "AiConversationPartMetadata" }
 ) as unknown as TypedDocumentString<AiConversationPartMetadataFragment, unknown>;
+export const AiConversationElicitationOptionFragmentDoc = new TypedDocumentString(
+  `
+    fragment AiConversationElicitationOption on AiConversationElicitationOption {
+  __typename
+  prompt
+  label
+}
+    `,
+  { fragmentName: "AiConversationElicitationOption" }
+) as unknown as TypedDocumentString<AiConversationElicitationOptionFragment, unknown>;
+export const AiConversationElicitationPartFragmentDoc = new TypedDocumentString(
+  `
+    fragment AiConversationElicitationPart on AiConversationElicitationPart {
+  __typename
+  options {
+    ...AiConversationElicitationOption
+  }
+  id
+  kind
+  metadata {
+    ...AiConversationPartMetadata
+  }
+  title
+  type
+}
+    fragment AiConversationElicitationOption on AiConversationElicitationOption {
+  __typename
+  prompt
+  label
+}
+fragment AiConversationPartMetadata on AiConversationPartMetadata {
+  __typename
+  feedback
+  evalLogId
+  phase
+  endedAt
+  startedAt
+  turnId
+}`,
+  { fragmentName: "AiConversationElicitationPart" }
+) as unknown as TypedDocumentString<AiConversationElicitationPartFragment, unknown>;
 export const AiConversationErrorPartFragmentDoc = new TypedDocumentString(
   `
     fragment AiConversationErrorPart on AiConversationErrorPart {
   __typename
   id
+  errorType
   metadata {
     ...AiConversationPartMetadata
   }
@@ -80726,6 +81326,7 @@ export const AiConversationEntityCardWidgetArgsFragmentDoc = new TypedDocumentSt
     fragment AiConversationEntityCardWidgetArgs on AiConversationEntityCardWidgetArgs {
   __typename
   note
+  actionSummary
   id
   action
 }
@@ -80748,6 +81349,7 @@ export const AiConversationEntityCardWidgetFragmentDoc = new TypedDocumentString
     fragment AiConversationEntityCardWidgetArgs on AiConversationEntityCardWidgetArgs {
   __typename
   note
+  actionSummary
   id
   action
 }
@@ -80859,6 +81461,7 @@ fragment AiConversationEntityCardWidget on AiConversationEntityCardWidget {
 fragment AiConversationEntityCardWidgetArgs on AiConversationEntityCardWidgetArgs {
   __typename
   note
+  actionSummary
   id
   action
 }
@@ -80902,6 +81505,9 @@ export const AiConversationBasePartFragmentDoc = new TypedDocumentString(
     ...AiConversationPartMetadata
   }
   type
+  ... on AiConversationElicitationPart {
+    ...AiConversationElicitationPart
+  }
   ... on AiConversationErrorPart {
     ...AiConversationErrorPart
   }
@@ -80924,7 +81530,20 @@ export const AiConversationBasePartFragmentDoc = new TypedDocumentString(
     ...AiConversationWidgetPart
   }
 }
-    fragment AiConversationPromptPart on AiConversationPromptPart {
+    fragment AiConversationElicitationPart on AiConversationElicitationPart {
+  __typename
+  options {
+    ...AiConversationElicitationOption
+  }
+  id
+  kind
+  metadata {
+    ...AiConversationPartMetadata
+  }
+  title
+  type
+}
+fragment AiConversationPromptPart on AiConversationPromptPart {
   __typename
   id
   body
@@ -80947,6 +81566,11 @@ fragment AiConversationReasoningPart on AiConversationReasoningPart {
   }
   title
   type
+}
+fragment AiConversationElicitationOption on AiConversationElicitationOption {
+  __typename
+  prompt
+  label
 }
 fragment AiConversationTextPart on AiConversationTextPart {
   __typename
@@ -81089,6 +81713,7 @@ fragment AiConversationWidgetPart on AiConversationWidgetPart {
 fragment AiConversationErrorPart on AiConversationErrorPart {
   __typename
   id
+  errorType
   metadata {
     ...AiConversationPartMetadata
   }
@@ -81212,6 +81837,7 @@ fragment AiConversationEntityCardWidget on AiConversationEntityCardWidget {
 fragment AiConversationEntityCardWidgetArgs on AiConversationEntityCardWidgetArgs {
   __typename
   note
+  actionSummary
   id
   action
 }
@@ -85063,6 +85689,7 @@ export const OAuthApplicationFragmentDoc = new TypedDocumentString(
   redirectUris
   distribution
   developer
+  grantTypes
   webhookResourceTypes
   clientId
   name
@@ -85637,6 +86264,7 @@ export const WorkflowDefinitionFragmentDoc = new TypedDocumentString(
   `
     fragment WorkflowDefinition on WorkflowDefinition {
   __typename
+  stats
   schedule
   customView {
     id
@@ -85701,6 +86329,7 @@ export const IssueHistoryTriageRuleMetadataFragmentDoc = new TypedDocumentString
 }
     fragment WorkflowDefinition on WorkflowDefinition {
   __typename
+  stats
   schedule
   customView {
     id
@@ -85803,6 +86432,7 @@ export const IssueHistoryWorkflowMetadataFragmentDoc = new TypedDocumentString(
 }
     fragment WorkflowDefinition on WorkflowDefinition {
   __typename
+  stats
   schedule
   customView {
     id
@@ -92085,6 +92715,19 @@ export const AgentActivityPayloadFragmentDoc = new TypedDocumentString(
     `,
   { fragmentName: "AgentActivityPayload" }
 ) as unknown as TypedDocumentString<AgentActivityPayloadFragment, unknown>;
+export const AgentSkillPayloadFragmentDoc = new TypedDocumentString(
+  `
+    fragment AgentSkillPayload on AgentSkillPayload {
+  __typename
+  agentSkill {
+    id
+  }
+  lastSyncId
+  success
+}
+    `,
+  { fragmentName: "AgentSkillPayload" }
+) as unknown as TypedDocumentString<AgentSkillPayloadFragment, unknown>;
 export const AttachmentPayloadFragmentDoc = new TypedDocumentString(
   `
     fragment AttachmentPayload on AttachmentPayload {
@@ -92377,6 +93020,15 @@ export const IssueImportDeletePayloadFragmentDoc = new TypedDocumentString(
 }`,
   { fragmentName: "IssueImportDeletePayload" }
 ) as unknown as TypedDocumentString<IssueImportDeletePayloadFragment, unknown>;
+export const EmailIntakeAddressRefreshSesDomainStatusPayloadFragmentDoc = new TypedDocumentString(
+  `
+    fragment EmailIntakeAddressRefreshSesDomainStatusPayload on EmailIntakeAddressRefreshSesDomainStatusPayload {
+  __typename
+  success
+}
+    `,
+  { fragmentName: "EmailIntakeAddressRefreshSesDomainStatusPayload" }
+) as unknown as TypedDocumentString<EmailIntakeAddressRefreshSesDomainStatusPayloadFragment, unknown>;
 export const OAuthApplicationRotateSecretPayloadFragmentDoc = new TypedDocumentString(
   `
     fragment OAuthApplicationRotateSecretPayload on OAuthApplicationRotateSecretPayload {
@@ -92552,6 +93204,7 @@ export const AgentActivityErrorContentFragmentDoc = new TypedDocumentString(
   `
     fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }
@@ -92659,6 +93312,7 @@ fragment AgentActivityElicitationContent on AgentActivityElicitationContent {
 }
 fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }`,
@@ -92756,6 +93410,7 @@ fragment AgentActivityElicitationContent on AgentActivityElicitationContent {
 }
 fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }
@@ -92952,6 +93607,83 @@ fragment PageInfo on PageInfo {
 }`,
   { fragmentName: "AgentSessionToPullRequestConnection" }
 ) as unknown as TypedDocumentString<AgentSessionToPullRequestConnectionFragment, unknown>;
+export const AgentSkillFragmentDoc = new TypedDocumentString(
+  `
+    fragment AgentSkill on AgentSkill {
+  __typename
+  icon
+  teamId
+  updatedAt
+  recentUsageCount
+  body
+  color
+  description
+  title
+  slugId
+  archivedAt
+  createdAt
+  lastUsedAt
+  id
+  creator {
+    id
+  }
+  lastUpdatedBy {
+    id
+  }
+  owner {
+    id
+  }
+  shared
+}
+    `,
+  { fragmentName: "AgentSkill" }
+) as unknown as TypedDocumentString<AgentSkillFragment, unknown>;
+export const AgentSkillConnectionFragmentDoc = new TypedDocumentString(
+  `
+    fragment AgentSkillConnection on AgentSkillConnection {
+  __typename
+  nodes {
+    ...AgentSkill
+  }
+  pageInfo {
+    ...PageInfo
+  }
+}
+    fragment AgentSkill on AgentSkill {
+  __typename
+  icon
+  teamId
+  updatedAt
+  recentUsageCount
+  body
+  color
+  description
+  title
+  slugId
+  archivedAt
+  createdAt
+  lastUsedAt
+  id
+  creator {
+    id
+  }
+  lastUpdatedBy {
+    id
+  }
+  owner {
+    id
+  }
+  shared
+}
+fragment PageInfo on PageInfo {
+  __typename
+  startCursor
+  endCursor
+  hasPreviousPage
+  hasNextPage
+}`,
+  { fragmentName: "AgentSkillConnection" }
+) as unknown as TypedDocumentString<AgentSkillConnectionFragment, unknown>;
 export const AiConversationBaseToolCallFragmentDoc = new TypedDocumentString(
   `
     fragment AiConversationBaseToolCall on AiConversationBaseToolCall {
@@ -93766,6 +94498,7 @@ export const AiConversationBaseWidgetFragmentDoc = new TypedDocumentString(
 fragment AiConversationEntityCardWidgetArgs on AiConversationEntityCardWidgetArgs {
   __typename
   note
+  actionSummary
   id
   action
 }
@@ -100931,6 +101664,9 @@ export const ReleaseNoteFragmentDoc = new TypedDocumentString(
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -101043,6 +101779,9 @@ export const ReleaseFragmentDoc = new TypedDocumentString(
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -101129,6 +101868,9 @@ export const ReleaseConnectionFragmentDoc = new TypedDocumentString(
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -101304,6 +102046,9 @@ export const ReleaseNoteConnectionFragmentDoc = new TypedDocumentString(
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -103748,6 +104493,7 @@ fragment AgentActivityElicitationContent on AgentActivityElicitationContent {
 }
 fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }
@@ -103842,6 +104588,7 @@ fragment AgentActivityElicitationContent on AgentActivityElicitationContent {
 }
 fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }`) as unknown as TypedDocumentString<AgentActivityQuery, AgentActivityQueryVariables>;
@@ -103982,6 +104729,7 @@ fragment AgentActivityElicitationContent on AgentActivityElicitationContent {
 }
 fragment AgentActivityErrorContent on AgentActivityErrorContent {
   __typename
+  reasonCode
   body
   type
 }
@@ -104076,6 +104824,94 @@ fragment PageInfo on PageInfo {
   hasPreviousPage
   hasNextPage
 }`) as unknown as TypedDocumentString<AgentSessionsQuery, AgentSessionsQueryVariables>;
+export const AgentSkillDocument = new TypedDocumentString(`
+    query agentSkill($id: String!) {
+  agentSkill(id: $id) {
+    ...AgentSkill
+  }
+}
+    fragment AgentSkill on AgentSkill {
+  __typename
+  icon
+  teamId
+  updatedAt
+  recentUsageCount
+  body
+  color
+  description
+  title
+  slugId
+  archivedAt
+  createdAt
+  lastUsedAt
+  id
+  creator {
+    id
+  }
+  lastUpdatedBy {
+    id
+  }
+  owner {
+    id
+  }
+  shared
+}`) as unknown as TypedDocumentString<AgentSkillQuery, AgentSkillQueryVariables>;
+export const AgentSkillsDocument = new TypedDocumentString(`
+    query agentSkills($after: String, $before: String, $filter: AgentSkillFilter, $first: Int, $includeArchived: Boolean, $last: Int, $orderBy: PaginationOrderBy) {
+  agentSkills(
+    after: $after
+    before: $before
+    filter: $filter
+    first: $first
+    includeArchived: $includeArchived
+    last: $last
+    orderBy: $orderBy
+  ) {
+    ...AgentSkillConnection
+  }
+}
+    fragment AgentSkill on AgentSkill {
+  __typename
+  icon
+  teamId
+  updatedAt
+  recentUsageCount
+  body
+  color
+  description
+  title
+  slugId
+  archivedAt
+  createdAt
+  lastUsedAt
+  id
+  creator {
+    id
+  }
+  lastUpdatedBy {
+    id
+  }
+  owner {
+    id
+  }
+  shared
+}
+fragment AgentSkillConnection on AgentSkillConnection {
+  __typename
+  nodes {
+    ...AgentSkill
+  }
+  pageInfo {
+    ...PageInfo
+  }
+}
+fragment PageInfo on PageInfo {
+  __typename
+  startCursor
+  endCursor
+  hasPreviousPage
+  hasNextPage
+}`) as unknown as TypedDocumentString<AgentSkillsQuery, AgentSkillsQueryVariables>;
 export const ApplicationInfoDocument = new TypedDocumentString(`
     query applicationInfo($clientId: String!) {
   applicationInfo(clientId: $clientId) {
@@ -105681,6 +106517,9 @@ export const AttachmentIssue_ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -114817,6 +115656,9 @@ export const Issue_ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -117766,6 +118608,9 @@ export const IssueVcsBranchSearch_ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -118316,6 +119161,9 @@ export const LatestReleaseByAccessKeyDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -124066,6 +124914,9 @@ export const RecentReleasesByAccessKeyDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -124180,6 +125031,9 @@ export const ReleaseDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -124711,6 +125565,9 @@ export const ReleaseNoteDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -124906,6 +125763,9 @@ export const ReleaseNotesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -125039,6 +125899,9 @@ export const ReleasePipeline_ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -125385,6 +126248,9 @@ export const ReleasePipelineByAccessKey_ReleasesDocument = new TypedDocumentStri
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -125755,6 +126621,9 @@ export const ReleaseSearchDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -125899,6 +126768,9 @@ export const ReleaseStage_ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -126083,6 +126955,9 @@ export const ReleasesDocument = new TypedDocumentString(`
   }
   releaseCount
   slugId
+  pipeline {
+    id
+  }
   archivedAt
   createdAt
   id
@@ -132432,6 +133307,46 @@ export const AgentSessionUpdateExternalUrlDocument = new TypedDocumentString(`
   AgentSessionUpdateExternalUrlMutation,
   AgentSessionUpdateExternalUrlMutationVariables
 >;
+export const CreateAgentSkillDocument = new TypedDocumentString(`
+    mutation createAgentSkill($input: AgentSkillCreateInput!) {
+  agentSkillCreate(input: $input) {
+    ...AgentSkillPayload
+  }
+}
+    fragment AgentSkillPayload on AgentSkillPayload {
+  __typename
+  agentSkill {
+    id
+  }
+  lastSyncId
+  success
+}`) as unknown as TypedDocumentString<CreateAgentSkillMutation, CreateAgentSkillMutationVariables>;
+export const DeleteAgentSkillDocument = new TypedDocumentString(`
+    mutation deleteAgentSkill($id: String!) {
+  agentSkillDelete(id: $id) {
+    ...DeletePayload
+  }
+}
+    fragment DeletePayload on DeletePayload {
+  __typename
+  entityId
+  lastSyncId
+  success
+}`) as unknown as TypedDocumentString<DeleteAgentSkillMutation, DeleteAgentSkillMutationVariables>;
+export const UpdateAgentSkillDocument = new TypedDocumentString(`
+    mutation updateAgentSkill($id: String!, $input: AgentSkillUpdateInput!) {
+  agentSkillUpdate(id: $id, input: $input) {
+    ...AgentSkillPayload
+  }
+}
+    fragment AgentSkillPayload on AgentSkillPayload {
+  __typename
+  agentSkill {
+    id
+  }
+  lastSyncId
+  success
+}`) as unknown as TypedDocumentString<UpdateAgentSkillMutation, UpdateAgentSkillMutationVariables>;
 export const AirbyteIntegrationConnectDocument = new TypedDocumentString(`
     mutation airbyteIntegrationConnect($input: AirbyteConfigurationInput!) {
   airbyteIntegrationConnect(input: $input) {
@@ -132826,10 +133741,10 @@ export const CreateContactDocument = new TypedDocumentString(`
   success
 }`) as unknown as TypedDocumentString<CreateContactMutation, CreateContactMutationVariables>;
 export const CreateCsvExportReportDocument = new TypedDocumentString(`
-    mutation createCsvExportReport($includePrivateTeamIds: [String!], $includeProtectedTeamIds: [String!]) {
+    mutation createCsvExportReport($includePrivateTeamIds: [String!], $includeRestrictedTeamIds: [String!]) {
   createCsvExportReport(
     includePrivateTeamIds: $includePrivateTeamIds
-    includeProtectedTeamIds: $includeProtectedTeamIds
+    includeRestrictedTeamIds: $includeRestrictedTeamIds
   ) {
     ...CreateCsvExportReportPayload
   }
@@ -133365,6 +134280,19 @@ export const DeleteEmailIntakeAddressDocument = new TypedDocumentString(`
   lastSyncId
   success
 }`) as unknown as TypedDocumentString<DeleteEmailIntakeAddressMutation, DeleteEmailIntakeAddressMutationVariables>;
+export const EmailIntakeAddressRefreshSesDomainStatusDocument = new TypedDocumentString(`
+    mutation emailIntakeAddressRefreshSesDomainStatus($id: String!) {
+  emailIntakeAddressRefreshSesDomainStatus(id: $id) {
+    ...EmailIntakeAddressRefreshSesDomainStatusPayload
+  }
+}
+    fragment EmailIntakeAddressRefreshSesDomainStatusPayload on EmailIntakeAddressRefreshSesDomainStatusPayload {
+  __typename
+  success
+}`) as unknown as TypedDocumentString<
+  EmailIntakeAddressRefreshSesDomainStatusMutation,
+  EmailIntakeAddressRefreshSesDomainStatusMutationVariables
+>;
 export const EmailIntakeAddressRotateDocument = new TypedDocumentString(`
     mutation emailIntakeAddressRotate($id: String!) {
   emailIntakeAddressRotate(id: $id) {
